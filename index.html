@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="robots" content="noindex,nofollow">
+<title>모바일 스터디룸 런처</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 20px 16px 40px;
+    font-family: -apple-system, BlinkMacSystemFont, "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+    background: #0f172a; color: #f8fafc;
+  }
+  .wrap { max-width: 520px; margin: 0 auto; }
+  h1 { font-size: 20px; margin: 4px 0 6px; letter-spacing: -0.02em; }
+  .sub { font-size: 13px; color: #94a3b8; margin-bottom: 18px; line-height: 1.5; }
+  .sec { font-size: 12px; font-weight: 800; color: #38bdf8; margin: 18px 0 8px; letter-spacing: 0.03em; }
+  a.card {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    text-decoration: none; color: inherit;
+    background: #1e293b; border: 1px solid #334155; border-radius: 14px;
+    padding: 15px 16px; margin-bottom: 10px;
+    transition: transform .1s, border-color .15s;
+  }
+  a.card:active { transform: scale(0.985); border-color: #60a5fa; }
+  a.card.pri { background: linear-gradient(135deg, #1e3a8a 0%, #1e293b 100%); border-color: #3b82f6; }
+  .t { font-size: 15.5px; font-weight: 800; margin-bottom: 3px; }
+  .d { font-size: 12.3px; color: #cbd5e1; line-height: 1.4; }
+  .badge {
+    flex-shrink: 0; font-size: 11.5px; font-weight: 800; padding: 5px 9px;
+    border-radius: 8px; background: rgba(255,255,255,0.1); color: #e2e8f0;
+  }
+  .pdf-grid { display: grid; grid-template-columns: 1fr; gap: 8px; }
+  a.pcard {
+    display: flex; align-items: center; justify-content: space-between;
+    text-decoration: none; color: #e2e8f0; background: #162032; border: 1px solid #293548;
+    border-radius: 10px; padding: 11px 14px; font-size: 13.5px; font-weight: 700;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>📱 시험 직전 모바일 스터디룸</h1>
+  <div class="sub">폰에서는 자동으로 <b>문제풀이 전체화면</b>으로 열리며, 상단 탭(목차·요약·메모·문제)으로 전환됩니다. (데이터 절약·빠른 로딩은 이론/실습 단독 링크 추천)</div>
+
+  <div class="sec">🔬 수의임상병리학1 · 실습1 (도선희 교수님)</div>
+  <a class="card pri" href="./cp-theo.html">
+    <div>
+      <div class="t">🧬 임병1 이론 기출 145문항</div>
+      <div class="d">초고속 로딩 · 21~25 기말 전수 + 역추적이론 37카드</div>
+    </div>
+    <span class="badge">빠름 →</span>
+  </a>
+  <a class="card pri" href="./cp-prac.html">
+    <div>
+      <div class="t">🔬 임병실습1 기말필수 1~4순위</div>
+      <div class="d">작년기말 원본(X01~20) + 사진기출 + 올해 11·14주</div>
+    </div>
+    <span class="badge">실습 →</span>
+  </a>
+  <a class="card" href="./cp-all.html">
+    <div>
+      <div class="t">🔥 임병1 이론 + 실습 완전통합본</div>
+      <div class="d">한 화면에서 이론/실습 스코프 즉시 전환 (용량 40MB)</div>
+    </div>
+    <span class="badge">통합 →</span>
+  </a>
+
+  <div class="sec">🩺 수의내과학1 김내 (김정현 교수님 소화기)</div>
+  <a class="card pri" href="./kimnae.html">
+    <div>
+      <div class="t">🔥 김내 소화기 기출 122 + 영문단답 26선</div>
+      <div class="d">25-2·25-1·24-1·21-1·19-2 전수 + 9~15주 필기슬라이드 내장</div>
+    </div>
+    <span class="badge">열기 →</span>
+  </a>
+
+  <div class="sec">📄 2단 초압축 프린트 PDF 바로보기</div>
+  <div class="pdf-grid">
+    <a class="pcard" href="./pdf-cp-theo.pdf"><span>📄 임병1 이론 역추적+함정30선 (2단 PDF)</span><span>PDF</span></a>
+    <a class="pcard" href="./pdf-cp-prac.pdf"><span>📄 임병실습1 수업+1초판독공식 (2단 PDF)</span><span>PDF</span></a>
+    <a class="pcard" href="./pdf-kimnae.pdf"><span>📄 김내 9~15주 필수정리+영문26선 v3 (2단 PDF)</span><span>PDF</span></a>
+  </div>
+</div>
+</body>
+</html>
