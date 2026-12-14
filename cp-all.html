@@ -782,25 +782,45 @@ figure.np-img-blk.resizing .np-img-hdl { opacity: 1; }
 figure.np-img-blk { margin: 28px auto 10px; }
 
 /* ===== MOBILE PHONE RESPONSIVE MODE (<= 840px) ===== */
+#mobBarFab { display: none; }
 @media (max-width: 840px) {
-  header.gnb { height: 46px; padding: 0 6px; gap: 4px; }
-  .brand-title { font-size: 12.2px; max-width: 110px; overflow: hidden; text-overflow: ellipsis; }
-  .layout-grp, .slot-lbl, .slot-mv, .p-grip, .save-ind, #tocFab { display: none !important; }
+  #mobBarFab {
+    display: inline-flex; align-items: center; gap: 4px;
+    position: fixed; top: 5px; right: 8px; z-index: 9999;
+    background: rgba(15, 23, 42, 0.84); color: #f8fafc;
+    border: 1px solid rgba(255,255,255,0.25); border-radius: 999px;
+    padding: 4px 10px; font-size: 11.5px; font-weight: 800;
+    box-shadow: 0 3px 10px rgba(0,0,0,0.28); backdrop-filter: blur(6px);
+  }
+  body:not(.mob-clean) #mobBarFab {
+    background: #dc2626; border-color: #fca5a5; color: #fff;
+  }
+  header.gnb { height: auto; min-height: 42px; flex-wrap: wrap; padding: 5px 86px 5px 6px; gap: 4px; }
+  .brand { display: none !important; }
+  .layout-grp, .slot-lbl, .slot-mv, .p-grip, .save-ind, #tocFab, .q-kbd-tip, .pane-hd { display: none !important; }
   .slot-strip { padding: 2px 3px; gap: 3px; flex-shrink: 0; }
-  .slot-chip { padding: 3px 7px; font-size: 11.8px; }
+  .slot-chip { padding: 3px 7px; font-size: 11.6px; }
   .slot-num { display: none; }
-  #workspace { height: calc(100vh - 46px); height: calc(100dvh - 46px); flex-direction: column !important; }
+  #workspace { height: calc(100vh - 44px); height: calc(100dvh - 44px); flex-direction: column !important; }
+  /* FULL-SCREEN CLEAN MODE ON MOBILE: ALL TOP BARS CLOSED (0px)! */
+  body.mob-clean header.gnb,
+  body.mob-clean .quiz-toolbar,
+  body.mob-clean .ed-bar,
+  body.mob-clean .note-bar,
+  body.mob-clean .toc-tools,
+  body.mob-clean .sl-toolbar { display: none !important; }
+  body.mob-clean #workspace { height: 100vh !important; height: 100dvh !important; }
+  body.mob-clean .quiz-scroll { padding-top: 30px !important; }
+  body.mob-clean .notion-scroll { padding-top: 32px !important; }
   .pane { min-width: 0 !important; width: 100% !important; flex: 1 1 100% !important; }
-  .pane-hd { height: 32px; padding: 0 8px; }
-  .pane-hd-r .pctl { display: none; }
   .v-resizer, .h-resizer { display: none !important; }
-  .sum-scroll { padding: 12px 12px 60px !important; }
+  .notion-scroll { padding: 12px 12px 60px !important; }
   .quiz-scroll { padding: 8px 8px 70px !important; }
   .qcard { padding: 12px 11px !important; border-radius: 10px !important; }
   .qstem { font-size: 14.3px !important; line-height: 1.55 !important; }
   .qchoice { padding: 9px 10px !important; font-size: 13.6px !important; }
   .act-btn { padding: 6px 10px !important; font-size: 12.2px !important; }
-  .q-sel { max-width: 128px; height: 28px; font-size: 11.8px; }
+  .q-sel { max-width: 135px; height: 28px; font-size: 11.8px; }
   .qbtn { height: 27px; padding: 2px 7px !important; font-size: 11.4px !important; }
   .qfigs { grid-template-columns: 1fr !important; gap: 8px !important; }
   .speed-nav { position: sticky; bottom: 0; background: var(--bg-paper); padding: 8px 6px !important; z-index: 20; border-top: 1px solid var(--line); }
@@ -923,6 +943,7 @@ figure.np-img-blk.show-cap figcaption:empty::before {
   </div>
 </header>
 
+<button type="button" id="mobBarFab" onclick="toggleMobBars()">☰ 상단바</button>
 <div id="workspace"></div>
 
 <!-- Hidden pool holding the 4 persistent pane DOM nodes -->
@@ -1320,6 +1341,12 @@ function rememberPanes(){
   };
 }
 function isMobileView(){ return window.innerWidth <= 840; }
+function toggleMobBars(forceClosed){
+  const closed = typeof forceClosed === 'boolean' ? forceClosed : !document.body.classList.contains('mob-clean');
+  document.body.classList.toggle('mob-clean', closed);
+  const btn = document.getElementById('mobBarFab');
+  if (btn) btn.textContent = closed ? '☰ 메뉴·필터' : '▲ 상단바 닫기';
+}
 function openNeeded(...want){
   if (isMobileView()) {
     const pick = want[want.length - 1] || 'quiz';
@@ -3543,10 +3570,11 @@ bindNotionEditable(document.getElementById('noteEditor'), () => {
   saveState();
 });
 loadCurrentNote();
-if (DATA.default_show_pills) document.getElementById('quizToolbar')?.classList.add('show-pills');
+if (DATA.default_show_pills && !isMobileView()) document.getElementById('quizToolbar')?.classList.add('show-pills');
 if (DATA.default_quiz_filter) curQuizFilter = DATA.default_quiz_filter;
 if (isMobileView()) {
   ids.forEach(k => { state.open[k] = (k === 'quiz'); });
+  toggleMobBars(true);
 }
 buildTocTree();
 buildQuizBars();
