@@ -1856,7 +1856,7 @@ function buildSummaryDoc() {
             ${c.freq_tag ? `<span class="nbadge freq">${esc(c.freq_tag)}</span>` : ''}
             ${c.ref_tag ? (HAS_SLIDES ? renderSlideRefBadges(c.ref_tag) : `<span class="nbadge">${esc(c.ref_tag)}</span>`) : ''}
             <button type="button" class="ebtn" onclick="sendCardToNote('${esc(c.id)}')" title="이 카드를 메모장으로 복사">📝 메모추가</button>
-            ${(DATA.merged_questions||[]).some(mq=>mq.card_ref===c.id) ? `<button type="button" class="ebtn" onclick="jumpToMergedForCard('${esc(u.unit)}','${esc(c.id)}')" title="이 개념의 합치기 문제 바로 풀기">🔗 합치기문제</button>` : ''}${hasQ ? `<button type="button" class="ebtn" onclick="jumpToPastForCard('${esc(u.unit)}','${esc(c.id)}')" title="이 단원 원문 족보 풀기">📜 원문족보</button>` : ''}
+            ${(DATA.merged_questions||[]).some(mq=>mq.card_ref===c.id) ? `<button type="button" class="ebtn" onclick="jumpToMergedForCard('${esc(u.unit)}','${esc(c.id)}')" title="이 개념의 합치기 문제 바로 풀기">🔗 합치기문제</button>` : ''}${(DATA.pred_questions||[]).some(pq=>pq.card_ref===c.id) ? `<button type="button" class="ebtn" onclick="jumpToPredForCard('${esc(c.id)}')" title="이 파트 발표퀴즈/예상문제 풀기">${esc(DATA.pred_mode_label||'🎯 예상문제')}</button>` : ''}${hasQ ? `<button type="button" class="ebtn" onclick="jumpToPastForCard('${esc(u.unit)}','${esc(c.id)}')" title="이 단원 원문 족보 풀기">📜 원문족보</button>` : ''}
           </div>
         </div>
         <div class="np-card-body" data-editable-card="${esc(c.id)}" contenteditable="true" spellcheck="false">${bodyHtml}</div>
@@ -2579,13 +2579,29 @@ function buildQuizModeStrip() {
   }
   btns.push(`<button type="button" class="qm-btn ${cur==='past'?'active':''}" onclick="setQuizMode('past')" title="실제 연도·번호별 원문 족보 그대로 풀기">📜 원문 족보 (${nPast})</button>`);
   if ((DATA.pred_questions || []).length) {
-    btns.push(`<button type="button" class="qm-btn ${cur==='pred'?'active':''}" onclick="setQuizMode('pred')" title="기출변형·교재·단답형·신유형 다지선다 실전 예상문제">🎯 예상문제 (${nPred})</button>`);
+    btns.push(`<button type="button" class="qm-btn ${cur==='pred'?'active':''}" onclick="setQuizMode('pred')" title="${esc(DATA.pred_mode_tip || '기출변형·교재·단답형·신유형 다지선다 실전 예상문제')}">${esc(DATA.pred_mode_label || '🎯 예상문제')} (${nPred})</button>`);
   }
   if (DATA.enable_choice_box) {
     btns.push(`<button type="button" class="qm-btn ${cur==='cbox'?'active':''}" onclick="setQuizMode('cbox')" title="선지함에 담은 선지나 전체 선지를 O/X로 초고속 회독">📦 선지함 O/X (${nCbox})</button>`);
   }
   btns.push(`<button type="button" class="qm-btn ${cur==='wbox'?'active':''}" onclick="setQuizMode('wbox')" title="[오답함 +]로 담은 문항 + 채점 결과 틀린 문항 모아보기">🗂️ 오답함 (${nWbox})</button>`);
   bar.innerHTML = btns.join('');
+}
+function jumpToPredForCard(cid) {
+  setQuizMode('pred');
+  curQuizUnit = 'all';
+  curQuizFilter = 'all';
+  openNeeded('quiz');
+  buildQuizBars();
+  renderQuiz();
+  setTimeout(() => {
+    const el = document.querySelector(`[data-card-ref="${cid}"]`);
+    if (el) {
+      el.scrollIntoView({ block: 'start', behavior: 'smooth' });
+      el.classList.add('flash-focus');
+      setTimeout(() => el.classList.remove('flash-focus'), 1400);
+    }
+  }, 40);
 }
 function jumpToMergedForCard(unit, cid) {
   setQuizMode('merged');
@@ -3000,7 +3016,7 @@ function renderQuestionCard(q) {
     ${inputHTML}
     <div class="q-actions">
       ${q.qtype==='self' ? `<span>모범답안 대조 후</span>${['맞음','틀림'].map((s,i)=>`<button type="button" class="act-btn" data-act="self${i}" data-qid="${esc(q.id)}">${s}</button>`).join('')}` :
-        (q.qtype!=='mc'||multi(q)) ? `<button type="button" class="act-btn teal-pri" data-act="grade" data-qid="${esc(q.id)}">이 문제 채점${q.qtype==='mc'&&picks.length?` (${picks.length}개)`:''}</button>` : ''}
+        (q.qtype!=='mc'||multi(q)) ? `<button type="button" class="act-btn teal-pri" data-act="grade" data-qid="${esc(q.id)}">이 문제 채점${q.qtype==='mc'&&picks.length?` (${picks.length}개)`:''}</button>${q.qtype==='es'?`<button type="button" class="act-btn" data-act="self0" data-qid="${esc(q.id)}" title="모범답안 확인 후 직접 정답 처리">⭕ 직접 맞음처리</button>`:''}` : ''}
       <button type="button" class="act-btn ${(answer&&detail)?'loc-on':''}" data-act="fullexpl" data-qid="${esc(q.id)}" title="정답·선지별 O/X·해설·강의자료 근거 보기 [단축키 E]">해설 보기 <small style="opacity:.68;font-weight:700">[E]</small></button>
       <button type="button" class="act-btn" data-act="reset" data-qid="${esc(q.id)}">초기화</button>
       <button type="button" class="act-btn" data-act="tonote" data-qid="${esc(q.id)}" title="메모장(오답노트)에 복사">📝 메모</button>
