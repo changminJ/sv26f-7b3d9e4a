@@ -1017,6 +1017,22 @@ figure.np-img-blk.show-cap figcaption:empty::before {
   display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 8px;
   padding-top: 7px; border-top: 1px dashed var(--line-strong);
 }
+.qt-top-bar {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+}
+.qmode-strip {
+  padding: 3px 4px !important; border-radius: 8px !important; gap: 3px !important;
+  border: 1px solid var(--line-strong) !important;
+}
+.qm-btn { padding: 3.5px 9px !important; font-size: 11.8px !important; }
+.qt-ctrl-bar {
+  display: flex; align-items: center; gap: 5px; flex-wrap: wrap;
+}
+.qt-adv-bar {
+  display: none; align-items: center; gap: 5px; flex-wrap: wrap;
+  padding-top: 4px; border-top: 1px dashed var(--line);
+}
+.quiz-toolbar.show-adv .qt-adv-bar { display: flex; }
 </style>
 </head>
 <body>
@@ -1185,27 +1201,29 @@ figure.np-img-blk.show-cap figcaption:empty::before {
       </div>
     </div>
     <div class="quiz-toolbar" id="quizToolbar">
-      <div class="qmode-strip" id="quizModeStrip"></div>
-      <div class="qt-row">
-        <select id="selQuizUnit" class="q-sel" onchange="filterQuizToUnit(this.value)" title="단원 선택"></select>
-        <select id="selQuizFilter" class="q-sel" onchange="setQuizFilter(this.value)" title="회차·오답·기말직격 필터"></select>
-        <input type="search" id="qSearch" class="qsearch" placeholder="검색..." oninput="restartDeck()">
-        <button type="button" class="qbtn" onclick="document.getElementById('quizToolbar').classList.toggle('show-pills')" title="필터 칩 펼치기/접기">칩▾</button>
-        <span class="qstat" id="quizStat">0/0</span>
-        <button type="button" class="qbtn" onclick="resetQuizProgress()" title="풀이 기록 초기화">초기화</button>
+      <div class="qt-top-bar">
+        <div class="qmode-strip" id="quizModeStrip"></div>
+        <span class="qstat" id="quizStat" style="margin-left:auto">0/0</span>
       </div>
-      <div class="qt-row">
-        <span id="views"></span>
-        <button type="button" class="qbtn" id="btnChoiceBox" style="display:none" onclick="toggleChoiceBoxMode()" title="담은 선지·선지별표·전체 기출 선지를 O/X 퀴즈로 풀기">📦 선지함 (0)</button>
-        <button type="button" class="qbtn" id="btnDedup" onclick="toggleDedup()" title="선지까지 똑같고 선지 순서만 바뀐 중복 기출을 숨기고 가장 최근 기출 1개만 띄웁니다">✂️ 축약모드</button>
-        <button type="button" class="qbtn active" id="btnSortUnit" onclick="toggleSortUnit()" title="비슷한 문제·유형끼리 묶어서 보기 (끄면 연도·번호순)">📂 유형묶음</button>
+      <div class="qt-ctrl-bar">
+        <select id="selQuizUnit" class="q-sel" style="max-width:168px" onchange="filterQuizToUnit(this.value)" title="단원 선택"></select>
+        <select id="selQuizFilter" class="q-sel" style="max-width:185px" onchange="setQuizFilter(this.value)" title="회차·오답·기말직격 필터"></select>
+        <input type="search" id="qSearch" class="qsearch" style="width:120px!important" placeholder="🔍 검색..." oninput="restartDeck()">
         <button type="button" class="qbtn" id="btnSpeed" onclick="toggleSpeed()" title="1문제씩 집중해서 풀기 (키보드 단축키 지원)">⚡ 1문제</button>
-        <button type="button" class="qbtn" id="btnShufQ" onclick="toggleShufQ()">🎲 문제섞기</button>
-        <button type="button" class="qbtn" id="btnShufC" onclick="toggleShufC()">🔀 선지섞기</button>
-        <span class="q-kbd-tip" title="한/영 상관없이 작동! (스크롤 모드에서는 마우스가 올라간/클릭한 문항에 적용, Shift+E는 전체 문항 해설 일괄 ON/자동)">⌨️ <b>E</b> 해설 · <b>A</b> 정답 · <b>M</b> 선지 · <b>R</b> 다시 · <b>S</b> 별표</span>
+        <button type="button" class="qbtn" id="btnDedup" onclick="toggleDedup()" title="선지까지 똑같고 순서만 바뀐 중복 기출을 숨기고 최신 1개만 표시">✂️ 축약</button>
+        <button type="button" class="qbtn" id="btnShufQ" onclick="toggleShufQ()" title="문제 순서 무작위 섞기">🎲 섞기</button>
+        <button type="button" class="qbtn" id="btnAdvOpts" onclick="document.getElementById('quizToolbar').classList.toggle('show-adv');this.classList.toggle('active')" title="선지섞기·해설일괄표시·단축키 보기">⚙️ 옵션▾</button>
+        <button type="button" class="qbtn" style="margin-left:auto" onclick="resetQuizProgress()" title="풀이 기록 초기화">↺ 초기화</button>
       </div>
-      <div class="qt-row" id="quizUnitBar"></div>
-      <div class="qt-row" id="quizFilterBar"></div>
+      <div class="qt-adv-bar">
+        <button type="button" class="qbtn" id="btnShufC" onclick="toggleShufC()">🔀 선지섞기</button>
+        <button type="button" class="qbtn active" id="btnSortUnit" onclick="toggleSortUnit()" title="비슷한 유형끼리 묶어서 보기 (끄면 연도·번호순)">📂 유형묶음</button>
+        <span id="views"></span>
+        <span class="q-kbd-tip">⌨️ <b>E</b> 해설 · <b>Shift+E</b> 전체해설 · <b>R</b> 초기화 · <b>S</b> 별표</span>
+      </div>
+      <button type="button" id="btnChoiceBox" style="display:none!important" onclick="toggleChoiceBoxMode()"></button>
+      <div id="quizUnitBar" style="display:none!important"></div>
+      <div id="quizFilterBar" style="display:none!important"></div>
     </div>
     <div class="quiz-scroll" id="quizScroll">
       <div class="quiz-inner" id="quizMount"></div>
@@ -2521,6 +2539,10 @@ function setQuizMode(mode) {
   shufIds = null;
   speedIdx = 0;
   queue = null;
+  const bd = document.getElementById('btnDedup');
+  if (bd) bd.style.display = (mode === 'past') ? '' : 'none';
+  const bs = document.getElementById('btnSortUnit');
+  if (bs) bs.style.display = (mode === 'merged') ? 'none' : '';
   buildQuizModeStrip();
   buildTocTree();
   buildQuizBars();
@@ -2699,10 +2721,13 @@ function buildQuizBars() {
   const useDedup = dedupMode && state.quizMode === 'past';
   const rawScopeQs = poolNow.filter(q => curScope==='all' || !q.scope || q.scope===curScope);
   const qs = useDedup ? collapseChoiceDuplicates(rawScopeQs) : rawScopeQs;
+  const bdEl = document.getElementById('btnDedup'); if (bdEl) bdEl.style.display = (state.quizMode === 'past') ? '' : 'none';
+  const bsEl = document.getElementById('btnSortUnit'); if (bsEl) bsEl.style.display = (state.quizMode === 'merged') ? 'none' : '';
   buildQuizModeStrip();
   const uBar = document.getElementById('quizUnitBar');
   const uCounts = {};
   qs.forEach(q => { uCounts[q.unit] = (uCounts[q.unit] || 0) + 1; });
+  if (curQuizUnit !== 'all' && !uCounts[curQuizUnit]) curQuizUnit = 'all';
 
   let uh = `<button type="button" class="qpill ${curQuizUnit==='all'?'active':''}" onclick="filterQuizToUnit('all')">전체 단원 (${qs.length})</button>`;
   (DATA.quiz_units || []).forEach(([u, lbl]) => {
@@ -2731,6 +2756,7 @@ function buildQuizBars() {
     ['wrong', `❌ 오답 (${cnt(q => state.graded[q.id] === false)})`],
     ['todo', `미풀이 (${cnt(q => state.graded[q.id] === undefined)})`]
   );
+  if (curQuizFilter !== 'all' && !pills.some(([k]) => k === curQuizFilter)) { curQuizFilter = 'all'; queue = null; }
   fBar.innerHTML = pills.map(([k, l]) =>
     `<button type="button" class="qpill ${curQuizFilter===k?'active':''}" onclick="setQuizFilter('${esc(k)}')">${esc(l)}</button>`
   ).join('');
@@ -2742,6 +2768,8 @@ function buildQuizBars() {
 }
 
 function matchExtraFilter(q, key) {
+  if (key === 'recent2425') return ['2025','2024'].includes(String(q.year)) && String(q.label||'').includes('기말');
+  if (key === 'no_covid') return Number(q.year) >= 2022;
   if (key.startsWith('yr:')) return String(q.year) === key.slice(3);
   if (key.startsWith('kind:')) return String(q.kind) === key.slice(5);
   if (key.startsWith('cat:')) return String(q.category) === key.slice(4);
@@ -2776,7 +2804,7 @@ function isPracTierSortMode() {
 
 function getFilteredDeck() {
   let arr = getActiveModePool().slice();
-  if (sortByUnit && !shufQ && state.quizMode !== 'merged') {
+  if (sortByUnit && !shufQ) {
     if (isPracTierSortMode()) {
       arr.sort((a, b) => String(a.prac_tier || 'z').localeCompare(String(b.prac_tier || 'z')) || ((a.idx||0) - (b.idx||0)));
     } else {
@@ -3315,7 +3343,7 @@ function renderQuiz() {
     return;
   }
   if (!isSpeed) {
-    if (sortByUnit && !shufQ) {
+    if (sortByUnit && !shufQ && state.quizMode !== 'merged') {
       const tierMode = isPracTierSortMode();
       const keyOf = q => tierMode && q.prac_tier ? `PTIER||${q.prac_tier}||${q.prac_tier_title||''}` : `${q.unit}||${q.step||''}||${q.topic||''}`;
       const grpCounts = {};
