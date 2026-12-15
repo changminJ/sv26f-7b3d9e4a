@@ -2885,7 +2885,7 @@ function renderQuestionCard(q) {
       }
       if (fg.color_b64) {
         boxes.push(`<div class="fig-box">
-          <div class="fig-cap"><span class="c-pill">컬러 복원본</span><span>${esc(fg.match_src||'클릭 확대')}</span></div>
+          <div class="fig-cap"><span class="c-pill">${esc(fg.pill_label||"컬러 복원본")}</span><span>${esc(fg.match_src||'클릭 확대')}</span></div>
           <img src="${fg.color_b64}" alt="${esc(q.label)} 컬러" data-zoom-src="" loading="lazy" data-zoom-cap="${esc(q.label)} 컬러 복원본 ${esc(fg.match_src||'')}">
         </div>`);
       }
