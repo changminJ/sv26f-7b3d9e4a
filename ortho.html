@@ -1049,6 +1049,39 @@ figure.np-img-blk.show-cap figcaption:empty::before {
 .tq-pill.mid-grp:hover { border-color: #7c3aed; color: #7c3aed; }
 .tq-pill.mid-grp.active { background: #7c3aed; border-color: #7c3aed; color: #fff; border-style: solid; }
 .tq-sep { color: var(--muted); font-size: 11px; padding: 0 2px; opacity: .5; }
+.sync-modal-backdrop {
+  position: fixed; inset: 0; z-index: 9999; background: rgba(15,23,42,0.55);
+  display: none; align-items: center; justify-content: center; padding: 14px;
+  backdrop-filter: blur(2px);
+}
+.sync-modal-backdrop.open { display: flex; }
+.sync-modal-card {
+  width: 100%; max-width: 460px; background: var(--bg-paper, #fff); color: var(--fg, #111827);
+  border: 1px solid var(--line-strong); border-radius: 14px; padding: 16px 18px;
+  box-shadow: 0 20px 45px rgba(0,0,0,0.28); display: flex; flex-direction: column; gap: 11px;
+}
+:root[data-theme="dark"] .sync-modal-card { background: #1e2430; color: #f1f5f9; }
+.sync-hd { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.sync-hd h3 { margin: 0; font-size: 15px; font-weight: 800; }
+.sync-stat-box {
+  font-size: 12px; padding: 8px 10px; border-radius: 9px;
+  background: rgba(15,118,110,0.09); border: 1px solid rgba(15,118,110,0.28); font-weight: 700;
+}
+.sync-sec { display: flex; flex-direction: column; gap: 6px; padding-top: 6px; border-top: 1px dashed var(--line); }
+.sync-sec-lbl { font-size: 12.2px; font-weight: 800; }
+.sync-ta {
+  width: 100%; min-height: 68px; max-height: 130px; resize: vertical;
+  border: 1px solid var(--line-strong); border-radius: 8px; padding: 8px 9px;
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 11.5px;
+  background: var(--bg-card, #f8fafc); color: inherit; box-sizing: border-box;
+}
+.sync-btn-row { display: flex; gap: 6px; flex-wrap: wrap; }
+.sync-btn {
+  flex: 1; min-width: 120px; padding: 8px 11px; border-radius: 8px; font-size: 12.2px; font-weight: 800;
+  border: 1px solid var(--line-strong); background: var(--bg-card); color: inherit; cursor: pointer;
+}
+.sync-btn.pri { background: #0f766e; border-color: #0f766e; color: #fff; }
+.sync-btn.pri:hover { filter: brightness(1.07); }
 </style>
 </head>
 <body>
@@ -1074,11 +1107,36 @@ figure.np-img-blk.show-cap figcaption:empty::before {
 
   <div class="gnb-right">
     <span class="save-ind" id="saveInd">자동저장 대기</span>
+    <button type="button" class="gbtn" onclick="openSyncModal()" title="노트북↔폰 선지함·오답함·별표·풀이 코드 복사/붙여넣기">📲 기기연동</button>
     <button type="button" class="gbtn" onclick="downloadWithNotes()" title="내 노션 필기와 메모가 모두 포함된 HTML 파일 저장">💾 필기저장</button>
     <button type="button" class="gbtn" id="btnTheme" onclick="toggleTheme()">🌙 다크</button>
   </div>
 </header>
 
+<div class="sync-modal-backdrop" id="syncModal" onclick="if(event.target===this)closeSyncModal()">
+  <div class="sync-modal-card" role="dialog" aria-modal="true" aria-labelledby="syncModalTitle">
+    <div class="sync-hd">
+      <h3 id="syncModalTitle">📲 노트북 ↔ 폰 기기연동 (선지함·오답함·별표·풀이)</h3>
+      <button type="button" class="qbtn" onclick="closeSyncModal()">✕ 닫기</button>
+    </div>
+    <div class="sync-stat-box" id="syncCurStat">현재 기기 기록 계산 중...</div>
+    <div class="sync-sec">
+      <div class="sync-sec-lbl">1️⃣ 이 기기 기록 보내기 (복사 → 카톡 '나와의 채팅' 전송)</div>
+      <div class="sync-btn-row">
+        <button type="button" class="sync-btn pri" onclick="copySyncCode()">📋 내 연동코드 복사하기</button>
+      </div>
+      <textarea class="sync-ta" id="syncOutTa" readonly style="display:none;min-height:52px" onclick="this.select()"></textarea>
+    </div>
+    <div class="sync-sec">
+      <div class="sync-sec-lbl">2️⃣ 다른 기기 기록 가져오기 (카톡에서 복사한 코드 붙여넣기)</div>
+      <textarea class="sync-ta" id="syncInTa" placeholder="여기에 SVSYNC1:... 코드를 붙여넣으세요"></textarea>
+      <div class="sync-btn-row">
+        <button type="button" class="sync-btn pri" onclick="applySyncCode('merge')" title="양쪽 기기의 선지함·오답함·별표·풀이를 합칩니다">➕ 합치기 (추천)</button>
+        <button type="button" class="sync-btn" onclick="applySyncCode('replace')" title="현재 기기 기록을 붙여넣은 코드 상태로 완전히 덮어씁니다">🔄 덮어쓰기</button>
+      </div>
+    </div>
+  </div>
+</div>
 <button type="button" id="mobBarFab" onclick="toggleMobBars()">☰ 상단바</button>
 <div id="workspace"></div>
 
@@ -1229,7 +1287,8 @@ figure.np-img-blk.show-cap figcaption:empty::before {
         <button type="button" class="qbtn" id="btnDedup" onclick="toggleDedup()" title="선지까지 똑같고 순서만 바뀐 중복 기출을 숨기고 최신 1개만 표시">✂️ 축약</button>
         <button type="button" class="qbtn" id="btnShufQ" onclick="toggleShufQ()" title="문제 순서 무작위 섞기">🎲 섞기</button>
         <button type="button" class="qbtn" id="btnAdvOpts" onclick="document.getElementById('quizToolbar').classList.toggle('show-adv');this.classList.toggle('active')" title="선지섞기·해설일괄표시·단축키 보기">⚙️ 옵션▾</button>
-        <button type="button" class="qbtn" style="margin-left:auto" onclick="resetQuizProgress()" title="풀이 기록 초기화">↺ 초기화</button>
+        <button type="button" class="qbtn" style="margin-left:auto" onclick="openSyncModal()" title="노트북↔폰 선지함·오답함·별표·풀이 기록 코드 복사/불러오기">📲 기기연동</button>
+        <button type="button" class="qbtn" onclick="resetQuizProgress()" title="풀이 기록 초기화">↺ 초기화</button>
       </div>
       <div class="tq-filter-bar" id="teamQuizBar"></div>
       <div class="qt-adv-bar">
@@ -3507,6 +3566,123 @@ function resetQuizProgress() {
   if (!confirm('모든 문항의 풀이·채점 기록과 정답·메모·해설·단서 표시 설정을 초기화할까요? (별표와 노션 필기·메모장은 유지됩니다)')) return;
   state.picks = {}; state.graded = {}; state.saInputs = {};
   overrides.clear(); Object.assign(views,defaults); drawViews(); saveState(); restartDeck();
+}
+
+
+function encodeSyncPayload() {
+  flush();
+  const slimNotes = {};
+  for (const [k, v] of Object.entries(state.notes || {})) {
+    const s = String(v || '');
+    if (s && s.length < 25000 && !s.includes('data:image/')) slimNotes[k] = s;
+  }
+  const pack = {
+    v: 1,
+    k: STORE_KEY,
+    cb: state.choiceBox || {},
+    cs: state.choiceStars || {},
+    ox: state.oxPicks || {},
+    og: state.oxGraded || {},
+    wb: state.wrongBox || {},
+    st: state.stars || {},
+    pk: state.picks || {},
+    gr: state.graded || {},
+    sa: state.saInputs || {},
+    nt: slimNotes,
+  };
+  const bytes = new TextEncoder().encode(JSON.stringify(pack));
+  let bin = '';
+  for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+  return 'SVSYNC1:' + btoa(bin);
+}
+function openSyncModal() {
+  const m = document.getElementById('syncModal');
+  if (!m) return;
+  const nCb = Object.keys(state.choiceBox || {}).length;
+  const nCs = Object.keys(state.choiceStars || {}).length;
+  const nWb = Object.keys(state.wrongBox || {}).length;
+  const nSt = Object.keys(state.stars || {}).length;
+  const nGr = Object.keys(state.graded || {}).length;
+  const stEl = document.getElementById('syncCurStat');
+  if (stEl) stEl.textContent = `현재 기기: 📦 선지함 ${nCb}개(선지별표 ${nCs}) · 🗂️ 오답함 ${nWb}개 · ★ 문제별표 ${nSt}개 · ✍️ 채점 ${nGr}문항`;
+  const outTa = document.getElementById('syncOutTa');
+  if (outTa) { outTa.style.display = 'none'; outTa.value = ''; }
+  m.classList.add('open');
+}
+function closeSyncModal() {
+  const m = document.getElementById('syncModal');
+  if (m) m.classList.remove('open');
+}
+async function copySyncCode() {
+  const code = encodeSyncPayload();
+  const outTa = document.getElementById('syncOutTa');
+  if (outTa) { outTa.value = code; outTa.style.display = 'block'; }
+  try {
+    await navigator.clipboard.writeText(code);
+    showToast('✅ 연동코드 복사 완료! 카톡으로 다른 기기에 보내 붙여넣으세요.');
+  } catch {
+    if (outTa) { outTa.focus(); outTa.select(); document.execCommand('copy'); }
+    showToast('📋 아래 코드가 선택되었습니다. 복사해서 카톡으로 보내세요!');
+  }
+}
+function applySyncCode(mode) {
+  const raw = (document.getElementById('syncInTa')?.value || '').trim();
+  const m = raw.match(/SVSYNC1:([A-Za-z0-9+/=]+)/);
+  if (!m) { alert('유효한 연동코드(SVSYNC1:...)를 찾을 수 없습니다. 복사한 코드를 그대로 붙여넣어 주세요.'); return; }
+  let pack;
+  try {
+    const bin = atob(m[1]);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    pack = JSON.parse(new TextDecoder().decode(bytes));
+  } catch (e) {
+    alert('코드 해독에 실패했습니다. 코드가 중간에 잘리지 않았는지 확인해 주세요.');
+    return;
+  }
+  if (pack.k && pack.k !== STORE_KEY) {
+    const otherName = String(pack.k).includes('ortho') ? '정형외과(정외)' : String(pack.k).includes('ophtho') ? '안과' : pack.k;
+    alert(`⚠️ 이 코드는 [${otherName}] 스터디룸 코드입니다! 해당 과목 페이지에서 붙여넣어 주세요.`);
+    return;
+  }
+  if (mode === 'replace') {
+    state.choiceBox = pack.cb || {};
+    state.choiceStars = pack.cs || {};
+    state.oxPicks = pack.ox || {};
+    state.oxGraded = pack.og || {};
+    state.wrongBox = pack.wb || {};
+    state.stars = pack.st || {};
+    state.picks = pack.pk || {};
+    state.graded = pack.gr || {};
+    state.saInputs = pack.sa || {};
+    if (pack.nt && Object.keys(pack.nt).length) state.notes = Object.assign({}, state.notes, pack.nt);
+  } else {
+    state.choiceBox = Object.assign({}, state.choiceBox, pack.cb || {});
+    state.choiceStars = Object.assign({}, state.choiceStars, pack.cs || {});
+    state.oxPicks = Object.assign({}, state.oxPicks, pack.ox || {});
+    state.oxGraded = Object.assign({}, state.oxGraded, pack.og || {});
+    state.wrongBox = Object.assign({}, state.wrongBox, pack.wb || {});
+    state.stars = Object.assign({}, state.stars, pack.st || {});
+    state.picks = Object.assign({}, state.picks, pack.pk || {});
+    state.graded = Object.assign({}, state.graded, pack.gr || {});
+    state.saInputs = Object.assign({}, state.saInputs, pack.sa || {});
+    for (const [nk, nv] of Object.entries(pack.nt || {})) {
+      if (!state.notes[nk]) state.notes[nk] = nv;
+      else if (state.notes[nk] !== nv && !String(state.notes[nk]).includes(nv)) state.notes[nk] += '\n' + nv;
+    }
+  }
+  overrides.clear();
+  saveState();
+  flush();
+  buildQuizModeStrip();
+  buildTocTree();
+  buildQuizBars();
+  if (choiceBoxMode) renderChoiceBoxView();
+  else renderQuiz();
+  if (typeof renderNotes === 'function') { try { renderNotes(); } catch {} }
+  closeSyncModal();
+  const nCb = Object.keys(state.choiceBox || {}).length;
+  const nWb = Object.keys(state.wrongBox || {}).length;
+  showToast(`🎉 연동 완료! (선지함 ${nCb}개 · 오답함 ${nWb}개 반영됨)`);
 }
 
 function downloadWithNotes() {
