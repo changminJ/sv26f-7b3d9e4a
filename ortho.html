@@ -1978,9 +1978,10 @@ function buildSummaryDoc() {
 
   doc.innerHTML = h;
 
+  hydrateInlineSlideFigs(doc);
   doc.querySelectorAll('[data-editable-card]').forEach(el => {
     bindNotionEditable(el, () => {
-      state.sumCards[el.dataset.editableCard] = el.innerHTML;
+      state.sumCards[el.dataset.editableCard] = el.innerHTML.replace(/(<img\b[^>]*\bdata-init-key="[^"]+"[^>]*\bsrc=")data:image\/[^"]+(")/g, '$1$2');
       saveState();
     });
   });
@@ -3032,7 +3033,7 @@ function renderQuestionCard(q) {
     q.figs.forEach(fg => {
       if (fg.jokbo_b64) {
         boxes.push(`<div class="fig-box ${fg.is_table?'tbl-bg':''}">
-          <div class="fig-cap"><span class="j-pill">${fg.is_table?'검사 표 / Cytogram':'족보 원본'}</span><span>클릭 확대</span></div>
+          <div class="fig-cap"><span class="j-pill">${esc(fg.jokbo_label||(fg.is_table?'모식도 / 순서도':'족보 원본'))}</span><span>클릭 확대</span></div>
           <img src="${fg.jokbo_b64}" alt="${esc(q.label)}" data-zoom-src="" loading="lazy" data-zoom-cap="${esc(q.label)} 족보 원본">
         </div>`);
       }
@@ -3916,6 +3917,58 @@ function returnToChoiceBoxSnap() {
 function dismissChoiceBoxSnap() {
   cboxReturnSnap = null;
   document.getElementById('cboxBackBanner')?.remove();
+}
+
+
+function resolveInlineSlideKey(rawKey) {
+  if (!HAS_SLIDES || !rawKey) return null;
+  const [pref, pStr] = String(rawKey).split(':');
+  let pg = parseInt(pStr, 10);
+  if (!pg) return null;
+  let dkey = '';
+  if (pref === '6-7') dkey = 'lec67';
+  else if (['8','9','10','11','12'].includes(pref)) dkey = 'lec' + pref;
+  else if (pref.toUpperCase() === 'BSAVA') {
+    const bmap = DATA.bsava_page_map || {};
+    if (!bmap[pg]) return null;
+    dkey = 'bsava';
+    pg = bmap[pg];
+  }
+  const deck = SLIDE_DECK_MAP.get(dkey);
+  if (!deck || !deck.pages[pg - 1]) return null;
+  return { dkey, pg, item: deck.pages[pg - 1], deck };
+}
+function hydrateInlineSlideFigs(root) {
+  if (!HAS_SLIDES || !root) return;
+  root.querySelectorAll('img.sv-img[data-init-key]').forEach(im => {
+    const r = resolveInlineSlideKey(im.getAttribute('data-init-key'));
+    if (r) {
+      im.src = r.item.src;
+      im.style.maxWidth = '100%';
+      im.style.height = 'auto';
+      im.style.display = 'block';
+      im.style.borderRadius = '7px';
+      im.style.marginTop = '6px';
+      im.style.cursor = 'zoom-in';
+      im.onclick = e => { e.stopPropagation(); openLb(im.src, im.alt || `${r.deck.title} p.${r.pg}`); };
+    }
+  });
+}
+function selectSlideKey(cid, rawKey) {
+  const r = resolveInlineSlideKey(rawKey);
+  if (!r) return;
+  const im = document.getElementById('svimg-' + cid);
+  if (im) {
+    im.setAttribute('data-init-key', rawKey);
+    im.src = r.item.src;
+  }
+  const card = document.getElementById('ncard-' + cid);
+  if (card) {
+    card.querySelectorAll('.sp-pill, [onclick*="selectSlideKey"]').forEach(b => {
+      b.classList.toggle('active', (b.getAttribute('onclick') || '').includes(`'${rawKey}'`));
+    });
+  }
+  openSlideAt(r.dkey, r.pg);
 }
 
 function downloadWithNotes() {
