@@ -1033,6 +1033,22 @@ figure.np-img-blk.show-cap figcaption:empty::before {
   padding-top: 4px; border-top: 1px dashed var(--line);
 }
 .quiz-toolbar.show-adv .qt-adv-bar { display: flex; }
+.tq-filter-bar {
+  display: none; align-items: center; gap: 4px; flex-wrap: wrap;
+  padding-top: 4px; border-top: 1px solid var(--line);
+}
+.tq-filter-bar.on { display: flex; }
+.tq-pill {
+  padding: 3px 8.5px; border-radius: 999px; font-size: 11.3px; font-weight: 700;
+  border: 1px solid var(--line-strong); background: var(--bg-card); color: var(--fg);
+  cursor: pointer; transition: all .12s ease; white-space: nowrap;
+}
+.tq-pill:hover { border-color: #0f766e; color: #0f766e; }
+.tq-pill.active { background: #0f766e; border-color: #0f766e; color: #fff; }
+.tq-pill.mid-grp { border-style: dashed; color: var(--muted); }
+.tq-pill.mid-grp:hover { border-color: #7c3aed; color: #7c3aed; }
+.tq-pill.mid-grp.active { background: #7c3aed; border-color: #7c3aed; color: #fff; border-style: solid; }
+.tq-sep { color: var(--muted); font-size: 11px; padding: 0 2px; opacity: .5; }
 </style>
 </head>
 <body>
@@ -1215,6 +1231,7 @@ figure.np-img-blk.show-cap figcaption:empty::before {
         <button type="button" class="qbtn" id="btnAdvOpts" onclick="document.getElementById('quizToolbar').classList.toggle('show-adv');this.classList.toggle('active')" title="선지섞기·해설일괄표시·단축키 보기">⚙️ 옵션▾</button>
         <button type="button" class="qbtn" style="margin-left:auto" onclick="resetQuizProgress()" title="풀이 기록 초기화">↺ 초기화</button>
       </div>
+      <div class="tq-filter-bar" id="teamQuizBar"></div>
       <div class="qt-adv-bar">
         <button type="button" class="qbtn" id="btnShufC" onclick="toggleShufC()">🔀 선지섞기</button>
         <button type="button" class="qbtn active" id="btnSortUnit" onclick="toggleSortUnit()" title="비슷한 유형끼리 묶어서 보기 (끄면 연도·번호순)">📂 유형묶음</button>
@@ -2535,6 +2552,12 @@ function setQuizMode(mode) {
     updateChoiceBoxBtn();
   }
   state.quizMode = mode;
+  if (mode === 'pred' && (DATA.pred_questions||[]).some(q => q.kind === 'team_quiz') && (DATA.pred_questions||[]).some(q => q.kind === 'team_quiz_mid')) {
+    curQuizUnit = 'all';
+    if (!curQuizFilter.startsWith('kind:team_quiz') && !curQuizFilter.startsWith('cat:')) {
+      curQuizFilter = 'kind:team_quiz';
+    }
+  }
   saveState();
   shufIds = null;
   speedIdx = 0;
@@ -2549,6 +2572,41 @@ function setQuizMode(mode) {
   renderQuiz();
   const sc = document.getElementById('quizScroll');
   if (sc) sc.scrollTop = 0;
+}
+function pickTeamQuizFilter(f) {
+  curQuizUnit = 'all';
+  setQuizFilter(f);
+}
+function buildTeamQuizBar(qs) {
+  const el = document.getElementById('teamQuizBar');
+  if (!el) return;
+  const isTeam = (state.quizMode === 'pred') && qs.some(q => String(q.kind || '').startsWith('team_quiz'));
+  if (!isTeam) {
+    el.classList.remove('on');
+    el.innerHTML = '';
+    return;
+  }
+  el.classList.add('on');
+  const nAll = qs.length;
+  const nFin = qs.filter(q => q.kind === 'team_quiz').length;
+  const nMid = qs.filter(q => q.kind === 'team_quiz_mid').length;
+  const finTeams = ['5조','6조','7조','8조','9조','10조','11조'];
+  const midTeams = ['1조','2조','3조','4조'];
+  const cMap = {};
+  qs.forEach(q => { if (q.category) cMap[q.category] = (cMap[q.category] || 0) + 1; });
+  const btn = (k, lbl, extraCls='') => `<button type="button" class="tq-pill ${extraCls} ${curQuizFilter===k?'active':''}" onclick="pickTeamQuizFilter('${k}')">${lbl}</button>`;
+  const parts = [
+    btn('kind:team_quiz', `🔥 기말 5~11조 (${nFin})`),
+    nMid ? btn('kind:team_quiz_mid', `📌 중간 1~4조 (${nMid})`, 'mid-grp') : '',
+    btn('all', `전체 (${nAll})`),
+    `<span class="tq-sep">|</span>`,
+    ...finTeams.filter(t => cMap[t]).map(t => btn('cat:' + t, `${t} (${cMap[t]})`)),
+  ];
+  const midBtns = midTeams.filter(t => cMap[t]).map(t => btn('cat:' + t, `${t} (${cMap[t]})`, 'mid-grp'));
+  if (midBtns.length) {
+    parts.push(`<span class="tq-sep">|</span>`, ...midBtns);
+  }
+  el.innerHTML = parts.filter(Boolean).join('');
 }
 function toggleWrongBoxItem(qid) {
   if (state.wrongBox[qid]) {
@@ -2773,6 +2831,7 @@ function buildQuizBars() {
     ['todo', `미풀이 (${cnt(q => state.graded[q.id] === undefined)})`]
   );
   if (curQuizFilter !== 'all' && !pills.some(([k]) => k === curQuizFilter)) { curQuizFilter = 'all'; queue = null; }
+  buildTeamQuizBar(qs);
   fBar.innerHTML = pills.map(([k, l]) =>
     `<button type="button" class="qpill ${curQuizFilter===k?'active':''}" onclick="setQuizFilter('${esc(k)}')">${esc(l)}</button>`
   ).join('');
