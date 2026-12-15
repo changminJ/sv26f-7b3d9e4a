@@ -1082,6 +1082,40 @@ figure.np-img-blk.show-cap figcaption:empty::before {
 }
 .sync-btn.pri { background: #0f766e; border-color: #0f766e; color: #fff; }
 .sync-btn.pri:hover { filter: brightness(1.07); }
+.ox-jump-lbl {
+  border: 0; background: transparent; padding: 0; cursor: pointer;
+  text-align: left; text-decoration: underline; text-underline-offset: 3px;
+  text-decoration-color: rgba(15,118,110,0.45);
+}
+.ox-jump-lbl:hover { color: #0f766e; text-decoration-color: #0f766e; }
+:root[data-theme="dark"] .ox-jump-lbl:hover { color: #5eead4; text-decoration-color: #5eead4; }
+.ch-mini-btn.ox-goto-btn {
+  border-color: rgba(15,118,110,0.45); color: #0f766e; background: rgba(15,118,110,0.08);
+}
+.ch-mini-btn.ox-goto-btn:hover { background: #0f766e; border-color: #0f766e; color: #fff; }
+:root[data-theme="dark"] .ch-mini-btn.ox-goto-btn {
+  color: #5eead4; border-color: rgba(94,234,212,0.4); background: rgba(45,212,191,0.12);
+}
+:root[data-theme="dark"] .ch-mini-btn.ox-goto-btn:hover { background: #14b8a6; color: #042f2e; }
+.ox-target-flash {
+  outline: 2.5px solid #f59e0b !important;
+  box-shadow: 0 0 0 4px rgba(245,158,11,0.32) !important;
+  border-radius: 8px;
+  transition: box-shadow .25s, outline .25s;
+}
+.cbox-back-banner {
+  position: sticky; top: 0; z-index: 18;
+  display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+  margin-bottom: 10px; padding: 8px 12px; border-radius: 9px;
+  background: #0f766e; color: #ffffff; font-size: 12.3px; font-weight: 800;
+  box-shadow: 0 4px 14px rgba(15,118,110,0.28);
+}
+:root[data-theme="dark"] .cbox-back-banner { background: #115e59; color: #f0fdfa; border: 1px solid #2dd4bf; }
+.cbox-back-btn {
+  border: 1px solid rgba(255,255,255,0.5); background: rgba(255,255,255,0.18); color: #fff;
+  border-radius: 7px; padding: 4px 10px; font-size: 11.8px; font-weight: 900; cursor: pointer;
+}
+.cbox-back-btn:hover { background: rgba(255,255,255,0.3); }
 </style>
 </head>
 <body>
@@ -2601,6 +2635,7 @@ function getActiveModePool() {
   return DATA.questions || [];
 }
 function setQuizMode(mode) {
+  cboxReturnSnap = null;
   if (mode === 'cbox') {
     if (!choiceBoxMode) toggleChoiceBoxMode();
     buildQuizModeStrip();
@@ -3192,6 +3227,8 @@ function bindQuizDelegation() {
     else if (act === 'oxexpl') toggleOxExpl(btn.dataset.ckey);
     else if (act === 'fullexpl') toggleFullExplain(qid);
     else if (act === 'wbox') toggleWrongBoxItem(qid);
+    else if (act === 'gotoq') jumpFromChoiceBox(qid, parseInt(btn.dataset.cno, 10), false);
+    else if (act === 'gotopast') jumpFromChoiceBox(qid, parseInt(btn.dataset.cno, 10), true);
     else if (act === 'tosum') { const qq = findQ(qid); if (qq && qq.card_ref) jumpToCard(qq.unit, qq.card_ref); }
     else if (act === 'tonote') sendQuestionToNote(qid);
   });
@@ -3309,6 +3346,7 @@ function toggleChoiceBoxItem(qid, cno) {
   if (choiceBoxMode) renderQuiz(); else refreshQuestionCard(qid);
 }
 function toggleChoiceBoxMode() {
+  cboxReturnSnap = null;
   choiceBoxMode = !choiceBoxMode;
   if (choiceBoxMode && !Object.keys(state.choiceBox || {}).length) {
     choiceBoxTab = Object.keys(state.choiceStars || {}).length ? 'cstar' : 'all';
@@ -3394,14 +3432,17 @@ function renderChoiceBoxView() {
     const showEx = oxExplOpen.has(e.k);
     const cStar = !!state.choiceStars[e.k];
     const inBox = !!state.choiceBox[e.k];
+    const isMergedSrc = Array.isArray(e.q.sources) && e.q.sources.length > 0;
     const cls = 'ox-card' + (gd === true ? ' ox-ok' : gd === false ? ' ox-bad' : '');
     const oCls = 'ox-btn' + (pk === 'O' ? (gd ? ' ans-ok' : ' ans-bad') : '');
     const xCls = 'ox-btn' + (pk === 'X' ? (gd ? ' ans-ok' : ' ans-bad') : '');
-    return `<article class="${cls}">
+    return `<article class="${cls}" data-oxkey="${esc(e.k)}">
       <div class="q-hd">
-        <span class="q-lbl">${esc(e.q.label)} · ${e.c.no}번 선지</span>
+        <button type="button" class="q-lbl ox-jump-lbl" data-act="gotoq" data-qid="${esc(e.q.id)}" data-cno="${e.c.no}" title="클릭하면 이 선지의 원본 문제로 바로 이동합니다">${esc(e.q.label)} · ${e.c.no}번 선지 ↗</button>
         <span class="qtag">${esc(e.q.unit)}</span>
         <div class="q-hd-r">
+          <button type="button" class="ch-mini-btn ox-goto-btn" data-act="gotoq" data-qid="${esc(e.q.id)}" data-cno="${e.c.no}" title="이 선지가 속한 문제로 바로 이동">${isMergedSrc ? '🔗 합치기문제 ↗' : '🔎 원본문제 ↗'}</button>
+          ${isMergedSrc ? `<button type="button" class="ch-mini-btn ox-goto-btn" data-act="gotopast" data-qid="${esc(e.q.id)}" data-cno="${e.c.no}" title="이 선지가 실제 출제된 연도·번호 원문 족보 문제로 바로 이동">📜 원문족보 ↗</button>` : ''}
           <button type="button" class="ch-mini-btn ${cStar?'on-star':''}" data-act="cstar" data-qid="${esc(e.q.id)}" data-cno="${e.c.no}">${cStar?'★ 선지별표':'☆ 선지별표'}</button>
           <button type="button" class="ch-mini-btn ${inBox?'on-box':''}" data-act="cbox" data-qid="${esc(e.q.id)}" data-cno="${e.c.no}">${inBox?'✕ 선지함빼기':'+선지함'}</button>
         </div>
@@ -3412,9 +3453,11 @@ function renderChoiceBoxView() {
         <button type="button" class="${oCls}" data-act="oxpick" data-ckey="${esc(e.k)}" data-val="O">⭕ O</button>
         <button type="button" class="${xCls}" data-act="oxpick" data-ckey="${esc(e.k)}" data-val="X">❌ X</button>
         <button type="button" class="act-btn ${showEx?'loc-on':''}" data-act="oxexpl" data-ckey="${esc(e.k)}">📖 해설</button>
+        <button type="button" class="act-btn" data-act="gotoq" data-qid="${esc(e.q.id)}" data-cno="${e.c.no}" title="이 선지가 담긴 원본 문제 전체(보기·그림·다른 선지) 확인">${isMergedSrc ? '🔗 원본(합치기) 문제' : '🔎 원본문제로 이동'}</button>
+        ${isMergedSrc ? `<button type="button" class="act-btn" data-act="gotopast" data-qid="${esc(e.q.id)}" data-cno="${e.c.no}" title="이 선지가 출제된 연도별 원문 족보 문제로 이동">📜 기출원문 보기</button>` : ''}
         <strong class="verdict">${gd===true?'✅ 정답':gd===false?'❌ 오답':''}</strong>
       </div>
-      ${showEx ? `<div class="ox-expl"><b>선지 판정: ${e.truth}</b>${e.c.note ? `<br>${esc(e.c.note)}` : ''}</div>` : ''}
+      ${showEx ? `<div class="ox-expl"><b>선지 판정: ${e.truth}</b>${e.c.note ? `<br>${esc(e.c.note)}` : ''}${e.q.source_ref ? `<div style="margin-top:5px;font-size:11.6px">📌 ${HAS_SLIDES ? renderSlideRefText(e.q.source_ref) : esc(e.q.source_ref)}</div>` : ''}</div>` : ''}
     </article>`;
   }).join('');
   mount.innerHTML = bar + cards;
@@ -3523,6 +3566,15 @@ function renderQuiz() {
         <span class="sp-nav-hint">단축키: [1~9] 선택 · [Space/Enter] 채점 · <b>[E] 해설보기</b> · [A/M/D] 정답/선지/해설 · [R] 다시 · [S] 별표 · [←/→] 이동</span>
         <button type="button" class="act-btn pri" onclick="stepSpeed(1)" ${speedIdx===deck.length-1?'disabled':''}>다음 문제 (→) ▶</button>
       </div>`;
+  }
+  if (cboxReturnSnap && !choiceBoxMode) {
+    mount.insertAdjacentHTML('afterbegin', `<div class="cbox-back-banner" id="cboxBackBanner">
+      <span>📦 선지함(<b>${esc(cboxReturnSnap.srcLabel)}</b>)에서 넘어온 원본 문제입니다</span>
+      <div style="display:flex;gap:6px;align-items:center">
+        <button type="button" class="cbox-back-btn" onclick="returnToChoiceBoxSnap()">⬅️ 보던 선지함 위치로 돌아가기</button>
+        <button type="button" class="cbox-back-btn" onclick="dismissChoiceBoxSnap()" title="배너 닫기">✕</button>
+      </div>
+    </div>`);
   }
 }
 
@@ -3683,6 +3735,187 @@ function applySyncCode(mode) {
   const nCb = Object.keys(state.choiceBox || {}).length;
   const nWb = Object.keys(state.wrongBox || {}).length;
   showToast(`🎉 연동 완료! (선지함 ${nCb}개 · 오답함 ${nWb}개 반영됨)`);
+}
+
+let cboxReturnSnap = null;
+function parseExamRangeLabel(lbl) {
+  const m = String(lbl || '').trim().match(/^(\[[^\]]+\]\s*#)(\d+)(?:\s*[-~–]\s*(\d+))?/);
+  if (!m) return null;
+  const a = parseInt(m[2], 10);
+  const b = m[3] ? parseInt(m[3], 10) : a;
+  return { prefix: m[1].replace(/\s+/g, ' '), a: Math.min(a, b), b: Math.max(a, b) };
+}
+function resolvePastQuestionForMergedChoice(mq, cno) {
+  const pastPool = DATA.questions || [];
+  if (!pastPool.length) return { q: mq, cno };
+  const srcs = mq.sources || [];
+  const parsedSrcs = srcs.map(parseExamRangeLabel).filter(Boolean);
+  const cands = [];
+  const seen = new Set();
+  for (const s of srcs) {
+    for (const pq of pastPool) {
+      if (seen.has(pq.id)) continue;
+      if (pq.label === s) { seen.add(pq.id); cands.push(pq); }
+    }
+  }
+  for (const ps of parsedSrcs) {
+    for (const pq of pastPool) {
+      if (seen.has(pq.id)) continue;
+      const pp = parseExamRangeLabel(pq.label);
+      if (pp && pp.prefix === ps.prefix && pp.a <= ps.b && pp.b >= ps.a) {
+        seen.add(pq.id); cands.push(pq);
+      }
+    }
+  }
+  if (!cands.length) {
+    for (const pq of pastPool) {
+      if ((mq.card_ref && pq.card_ref === mq.card_ref) || pq.unit === mq.unit) cands.push(pq);
+    }
+  }
+  if (!cands.length) return { q: mq, cno };
+  const srcChoice = (mq.choices || []).find(x => x.no === cno);
+  const tNorm = norm(srcChoice?.text || '');
+  if (!tNorm) return { q: cands[0], cno: null };
+  let bestQ = cands[0], bestCno = null, bestScore = -1;
+  const trigrams = s => {
+    const set = new Set();
+    for (let i = 0; i <= s.length - 3; i++) set.add(s.slice(i, i + 3));
+    return set;
+  };
+  const tTri = trigrams(tNorm);
+  for (const pq of cands) {
+    for (const pc of (pq.choices || [])) {
+      const pNorm = norm(pc.text || '');
+      if (!pNorm) continue;
+      let sc = 0;
+      if (pNorm === tNorm) sc = 100;
+      else if (pNorm.length >= 6 && tNorm.length >= 6 && (pNorm.includes(tNorm) || tNorm.includes(pNorm))) sc = 82;
+      else if (tTri.size && pNorm.length >= 3) {
+        const pTri = trigrams(pNorm);
+        let hit = 0;
+        for (const g of tTri) if (pTri.has(g)) hit++;
+        const union = tTri.size + pTri.size - hit;
+        sc = union ? Math.round((hit / union) * 70) : 0;
+      }
+      if (sc > bestScore) { bestScore = sc; bestQ = pq; bestCno = pc.no; }
+    }
+  }
+  return { q: bestQ, cno: bestScore >= 22 ? bestCno : null };
+}
+function jumpFromChoiceBox(qid, cno, toOriginalPast) {
+  const srcQ = findQ(qid);
+  if (!srcQ) return;
+  let targetQ = srcQ;
+  let targetCno = Number.isFinite(cno) ? cno : null;
+  const isMerged = (DATA.merged_questions || []).some(x => x.id === srcQ.id);
+  if (toOriginalPast && isMerged) {
+    const res = resolvePastQuestionForMergedChoice(srcQ, cno);
+    targetQ = res.q;
+    targetCno = res.cno;
+  }
+  let targetMode = 'past';
+  if ((DATA.merged_questions || []).some(x => x.id === targetQ.id)) targetMode = 'merged';
+  else if ((DATA.pred_questions || []).some(x => x.id === targetQ.id)) targetMode = 'pred';
+
+  const scEl = document.getElementById('quizScroll');
+  if (choiceBoxMode) {
+    cboxReturnSnap = {
+      scrollTop: scEl ? scEl.scrollTop : 0,
+      ckey: `${qid}:${cno}`,
+      tab: choiceBoxTab,
+      srcLabel: `${srcQ.label} · ${cno}번 선지`,
+    };
+  }
+  openNeeded('quiz');
+  choiceBoxMode = false;
+  updateChoiceBoxBtn();
+  state.quizMode = targetMode;
+
+  let scopeChanged = false;
+  if (curScope !== 'all' && targetQ.scope && targetQ.scope !== curScope) {
+    curScope = (DATA.scopes || []).some(s => s.key === targetQ.scope) ? targetQ.scope : 'all';
+    scopeChanged = true;
+  }
+  if (curQuizUnit !== 'all' && curQuizUnit !== targetQ.unit) curQuizUnit = 'all';
+  const qIn = document.getElementById('qSearch');
+  if (qIn && qIn.value) qIn.value = '';
+  queue = null;
+  if (curQuizFilter !== 'all') {
+    const okExtra = !['star','wrong','todo'].includes(curQuizFilter) && matchExtraFilter(targetQ, curQuizFilter);
+    const okStd = (curQuizFilter === 'star' && !!state.stars[targetQ.id]) ||
+                  (curQuizFilter === 'wrong' && state.graded[targetQ.id] === false) ||
+                  (curQuizFilter === 'todo' && !done(targetQ.id));
+    if (!okExtra && !okStd) curQuizFilter = 'all';
+  }
+  saveState();
+  if (scopeChanged) { buildScopeStrip(); buildSummaryDoc(); }
+  const bd = document.getElementById('btnDedup');
+  if (bd) bd.style.display = (targetMode === 'past') ? '' : 'none';
+  const bs = document.getElementById('btnSortUnit');
+  if (bs) bs.style.display = (targetMode === 'merged') ? 'none' : '';
+
+  let deck = getFilteredDeck();
+  if (!deck.some(x => x.id === targetQ.id) && targetMode === 'past' && dedupMode) {
+    dedupMode = false;
+    state.dedupMode = false;
+    saveState();
+    modeButtons();
+    deck = getFilteredDeck();
+  }
+  if (!deck.some(x => x.id === targetQ.id)) {
+    curScope = 'all'; curQuizUnit = 'all'; curQuizFilter = 'all'; queue = null;
+    buildScopeStrip(); buildSummaryDoc();
+    deck = getFilteredDeck();
+  }
+  const idx = deck.findIndex(x => x.id === targetQ.id);
+  if (isSpeed && idx >= 0) speedIdx = idx;
+
+  buildQuizModeStrip();
+  buildTocTree();
+  buildQuizBars();
+  renderQuiz();
+  lastActiveQid = targetQ.id;
+
+  setTimeout(() => {
+    const cardEl = [...document.querySelectorAll('#quizMount [data-qcard]')].find(el => el.dataset.qcard === targetQ.id);
+    if (!cardEl) return;
+    const chBtn = targetCno != null
+      ? [...cardEl.querySelectorAll('[data-act="pick"]')].find(b => parseInt(b.dataset.cno, 10) === targetCno)
+      : null;
+    const chWrap = chBtn ? (chBtn.closest('.ch-row-wrap') || chBtn) : null;
+    const scrollTarget = (chWrap && cardEl.offsetHeight > 520) ? chWrap : cardEl;
+    scrollTarget.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    cardEl.classList.add('flash-focus');
+    if (chWrap) chWrap.classList.add('ox-target-flash');
+    setTimeout(() => {
+      cardEl.classList.remove('flash-focus');
+      if (chWrap) chWrap.classList.remove('ox-target-flash');
+    }, 2200);
+  }, 45);
+  showToast(`🔎 ${targetQ.label}${targetCno ? ' · ' + targetCno + '번 선지' : ''} 원본 문제로 이동했습니다!`);
+}
+function returnToChoiceBoxSnap() {
+  const snap = cboxReturnSnap;
+  cboxReturnSnap = null;
+  if (snap && snap.tab) choiceBoxTab = snap.tab;
+  choiceBoxMode = true;
+  updateChoiceBoxBtn();
+  renderQuiz();
+  setTimeout(() => {
+    const scEl = document.getElementById('quizScroll');
+    if (scEl && snap) scEl.scrollTop = snap.scrollTop || 0;
+    if (snap && snap.ckey) {
+      const oxEl = [...document.querySelectorAll('#quizMount [data-oxkey]')].find(el => el.dataset.oxkey === snap.ckey);
+      if (oxEl) {
+        oxEl.classList.add('ox-target-flash');
+        setTimeout(() => oxEl.classList.remove('ox-target-flash'), 1800);
+      }
+    }
+  }, 35);
+}
+function dismissChoiceBoxSnap() {
+  cboxReturnSnap = null;
+  document.getElementById('cboxBackBanner')?.remove();
 }
 
 function downloadWithNotes() {
