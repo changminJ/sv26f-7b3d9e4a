@@ -1255,7 +1255,7 @@ for(const q of DATA.questions){
 if(readFailed)markSaved('저장소 읽기 실패 · 파일로 저장');
 
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const norm = s => String(s ?? '').toLowerCase().replace(/[\s\-_.,()'"’`·:;\/]/g, '');
+const norm = s => String(s ?? '').toLowerCase().replace(/[\s\-–—~→>_.,()'"’`·:;\/]/g, '');
 
 let saveTimer = null;
 function markSaved(msg) {
@@ -2828,13 +2828,16 @@ function gradeQuestion(id){
   }
   const raw=(state.saInputs[id]||'').trim(), n=norm(raw);
   if(!n)return showToast('먼저 답안을 입력하세요.');
-  const blanks=q.sa_blanks||[], keywords=(q.sa_keywords||[]).map(norm).filter(Boolean);
+  const blanks=q.sa_blanks||[];
+  const kwGroups=(q.sa_keywords||[]).map(g=>String(g||'').split('|').map(norm).filter(Boolean)).filter(g=>g.length);
   let ok=(q.sa_answers?.length?q.sa_answers:[q.final_ans]).map(norm).includes(n);
-  if(blanks.length>1){
-    const parts=raw.split(/[/,;]|\s+[-–]\s+/).map(norm);
+  if(!ok && blanks.length>1){
+    const cleanPart = s => norm(String(s||'').replace(/^\s*(?:\(\d+\)|[①-⑨]|\d+\s*[\.\):\-])\s*/,''));
+    const parts=raw.split(/[/,;\n]|\s+[-–]\s+/).map(cleanPart).filter(Boolean);
     ok=parts.length===blanks.length && blanks.every((alts,i)=>parts[i] && alts.map(norm).includes(parts[i]));
-  }else if(!ok && keywords.length){
-    ok=keywords.filter(k=>n.includes(k)).length>=Math.ceil(keywords.length*0.6);
+  }else if(!ok && kwGroups.length){
+    const req = q.sa_min_kw || Math.ceil(kwGroups.length*0.6);
+    ok=kwGroups.filter(alts=>alts.some(k=>n.includes(k))).length>=req;
   }
   finishGrade(id,ok);
 }
